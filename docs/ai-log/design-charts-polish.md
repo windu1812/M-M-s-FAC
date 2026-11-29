@@ -24,4 +24,4 @@ François agreed.
 
 ## What the human decided or checked
 - Arthur asked for the change; François agreed to changes in his module (told by Arthur).
-- *To do:* Arthur looks at the charts; François reads the `charts.py` changes.
+- François read the `charts.py` changes (told by Arthur, 2026-11-29). *To do:* Arthur looks at the charts.

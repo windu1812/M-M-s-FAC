@@ -4,7 +4,8 @@ How AI tools were used in this project. During the project, each branch kept its
 `docs/ai-log/<branch>.md`; this file gathers them for the hand-in (slice 7). The per-branch files stay in the
 repository with every detail.
 
-Merged by Maiwenn with Claude on 2026-11-28, from the 9 files of `docs/ai-log/`. 
+Merged by Maiwenn with Claude on 2026-11-28 from `docs/ai-log/`, then completed by Arthur with the later design and fix
+branches of the same day. It covers the 15 files of `docs/ai-log/`.
 
 ## Summary
 
