@@ -73,6 +73,11 @@ def excel_filename(tickers: list[str], on: date | str) -> str:
 
 
 def _check_columns(table: pd.DataFrame, columns: list[str], name: str) -> None:
+    """Refuse a table that lacks a column the sheets need, with a message naming the table and the columns.
+
+    Raises:
+        ValueError: if one of ``columns`` is not in ``table``.
+    """
     missing = [c for c in columns if c not in table.columns]
     if missing:
         raise ValueError(f"The {name} table has no column(s) {missing}.")
@@ -89,6 +94,8 @@ def _screen_value(value, text):
 
 
 def _debt_definition(metric: str) -> str:
+    """The "Debt definition" cell of a metric: with leases, financial debt only, or "same for both" when the
+    metric does not use debt (interest coverage, current ratio, EBITDA margin, free cash flow)."""
     if metric.endswith(INCL_LEASES):
         return DEBT_DEFINITIONS[True]
     if metric in DEBT_BASED_METRICS:
@@ -109,6 +116,8 @@ def _start_sheet(sheet, title: str, header: list[str], sample: bool) -> None:
 
 
 def _write_value(sheet, row: int, col: int, value, text, unit: str, flag=None) -> None:
+    """Write one value as on screen: a number with the Excel format of its unit, or its text when there is no
+    number; the cell is filled in the flag colour when the value has a flag."""
     cell = sheet.cell(row, col, _screen_value(value, text))
     if not pd.isna(value):
         cell.number_format = NUMBER_FORMATS.get(unit, "General")
@@ -117,6 +126,8 @@ def _write_value(sheet, row: int, col: int, value, text, unit: str, flag=None) -
 
 
 def _write_summary(sheet, display: pd.DataFrame, alerts: dict, incl_leases: bool, sample: bool) -> None:
+    """The Summary sheet: one row per company, its latest fiscal year, overall alert and the three headline ratios
+    in the debt definition selected on screen (the summary cards)."""
     header = ["Ticker", "Company", "Latest fiscal year", "Fiscal year end", "Overall alert", "Debt definition"]
     header += [label for _, label in HEADLINE_METRICS]
     _start_sheet(sheet, "CreditLens - Summary, latest fiscal year", header, sample)
@@ -145,6 +156,8 @@ def _write_summary(sheet, display: pd.DataFrame, alerts: dict, incl_leases: bool
 
 
 def _write_ratios(sheet, display: pd.DataFrame, sample: bool) -> None:
+    """The Ratios sheet: one row per company and metric (both debt definitions), one column per fiscal year, and
+    the latest flag as a word. A year the company does not have says so; it is never left empty or 0."""
     years = sorted(int(y) for y in display["fiscal_year"].unique())
     header = ["Ticker", "Company", "Metric", "Metric id", "Debt definition", "Unit"]
     header += [f"FY{y}" for y in years] + ["Latest flag"]
@@ -177,6 +190,8 @@ def _write_ratios(sheet, display: pd.DataFrame, sample: bool) -> None:
 
 
 def _write_financials(sheet, financials: pd.DataFrame, sample: bool) -> None:
+    """The Financials sheet: the 10-K input figures in USD m, with the XBRL tag and the accession number of each,
+    so a value can be traced back to its filing ("View underlying data")."""
     header = ["Ticker", "Company", "Fiscal year", "Fiscal year end", "Item", "Value (USD m)", "XBRL tag",
               "10-K accession", "Status"]
     _start_sheet(sheet, "CreditLens - Underlying data from the 10-K (USD m)", header, sample)
@@ -196,6 +211,7 @@ def _write_financials(sheet, financials: pd.DataFrame, sample: bool) -> None:
 
 
 def _threshold_lines(thresholds: dict) -> list[tuple[str, str]]:
+    """One Notes row per flagged ratio, for example "Net debt / EBITDA: lower is better, green ≤ 2.0, orange ≤ 3.5"."""
     lines = []
     for rule in thresholds.values():
         lower = rule["direction"] == "lower_is_better"
@@ -207,6 +223,8 @@ def _threshold_lines(thresholds: dict) -> list[tuple[str, str]]:
 
 
 def _write_notes(sheet, generated_on, thresholds: dict | None, sample: bool) -> None:
+    """The Notes sheet: date, source, units, debt definitions, what "not available" means, known limitation and the
+    flag thresholds, so the file can be read without the app."""
     _start_sheet(sheet, "CreditLens - Notes", ["Topic", "Note"], sample)
     sheet.column_dimensions["A"].width = 22
     sheet.column_dimensions["B"].width = 110

@@ -85,6 +85,11 @@ def chart_metrics(incl_leases: bool = False) -> list[str]:
 
 
 def _rows_for(display: pd.DataFrame, metric: str) -> pd.DataFrame:
+    """The rows of the display table for one metric (every company and year).
+
+    Raises:
+        ValueError: if the table has no row for ``metric`` (a wrong name, not a missing value).
+    """
     rows = display[display["metric"] == metric]
     if rows.empty:
         raise ValueError(f"The display table has no rows for the metric '{metric}'.")
@@ -107,11 +112,13 @@ def _number(value) -> float | None:
 
 
 def _axis_title(rows: pd.DataFrame) -> str:
+    """The value axis title: the metric's label and its unit, for example "Net debt / EBITDA (x)"."""
     first = rows.iloc[0]
     return f"{first['label']} ({first['unit']})"
 
 
 def _flag_colour(flag) -> str:
+    """The bar colour of a flag ("green", "orange", "red"); grey when the value has no flag."""
     return FLAG_COLOURS.get(flag, NO_FLAG_COLOUR) if isinstance(flag, str) else NO_FLAG_COLOUR
 
 
@@ -126,6 +133,7 @@ def _na_note(reason: str) -> str:
 
 
 def _add_sample_mark(fig: go.Figure) -> None:
+    """Write "SAMPLE DATA" in red at the top right, so synthetic data is never taken for a real company."""
     fig.add_annotation(
         text="SAMPLE DATA",
         xref="paper", yref="paper", x=1, y=1.2,  # in the title margin, clear of the threshold labels
@@ -211,6 +219,12 @@ def comparison_bar_chart(
 
     Bars are sorted by value; a company without a value comes last, with no bar
     and an "n/a" label giving the reason.
+
+    Returns:
+        The Plotly figure, ready for ``st.plotly_chart``.
+
+    Raises:
+        ValueError: if the display table has no row for ``metric``.
     """
     rows = _rows_for(display, metric)
     latest = rows.loc[rows.groupby("ticker", sort=False)["fiscal_year"].idxmax()]
@@ -315,6 +329,12 @@ def trend_line_chart(display: pd.DataFrame, metric: str, sample: bool = False,
     Each company covers only its own years, from its first to its last one in
     the table. A year without a value, or missing from the table, is a gap:
     the line is not joined across it, and a note lists it as "n/a".
+
+    Returns:
+        The Plotly figure, ready for ``st.plotly_chart``.
+
+    Raises:
+        ValueError: if the display table has no row for ``metric``.
     """
     rows = _rows_for(display, metric)
     fig = go.Figure()
