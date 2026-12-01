@@ -10,13 +10,20 @@ Team: Arthur, Corentin, Maiwenn, Marc, François.
 
 1. Type 1 to 5 US tickers (for example `AAPL, MSFT, NKE`) and click **Run**.
 2. The app gets the annual 10-K figures of the last 5 fiscal years from SEC EDGAR (or from the local cache).
-3. It shows, for each company:
-   - a summary card: Net debt / EBITDA, interest coverage and current ratio with their change vs the prior year,
-     and an overall alert;
-   - a 5-year ratio table, each cell coloured by its flag, with a "Latest flag" column in words;
-   - "View underlying data": the input figures in USD m, with their XBRL tag and 10-K accession number.
-4. Two charts compare the companies on one ratio: the latest fiscal year (bars) and 5 years (lines).
-5. **Download Excel** gives a file with 4 sheets: Summary, Ratios (both debt definitions), Financials and Notes.
+3. The results are in four tabs:
+   - **Recap**: one card per company (with its logo): Net debt / EBITDA, interest coverage and current ratio with
+     their change vs the prior year, and an overall alert; under the cards, **trend alerts** for a flagged ratio
+     that got worse 2 years in a row or more;
+   - **Graph**: two charts on one ratio, the latest fiscal year (bars, with the flag limits and the **group median**)
+     and 5 years (lines);
+   - **Credit ratios**: one 5-year ratio table per company, each cell coloured by its flag, with a "Latest flag"
+     column in words; a group median table; and "View underlying data": the input figures in USD m, with their XBRL
+     tag and 10-K accession number;
+   - **Stress test**: operating income and D&A (so EBITDA) cut by 10, 20 or 30 %, and the ratios, flags and alert
+     of each company today and under stress (revenue, debt, cash and cash flows unchanged: a sensitivity, not a
+     forecast).
+4. **Download Excel** (above the tabs) gives a file with 4 sheets: Summary, Ratios (both debt definitions),
+   Financials and Notes.
 
 A selector switches total debt between **Financial debt only** (default) and **Including leases and short-term
 borrowings**. Only the debt-based numbers change (total debt, net debt, Net debt / EBITDA, Debt / equity).
