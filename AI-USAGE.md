@@ -5,7 +5,7 @@ How AI tools were used in this project. During the project, each branch kept its
 repository with every detail.
 
 Merged by Maiwenn with Claude on 2026-11-28 from `docs/ai-log/`, then completed by Arthur with the later design and fix
-branches of the same day. It covers the 24 files of `docs/ai-log/`.
+branches of the same day. It covers the 25 files of `docs/ai-log/`.
 
 ## Summary
 
@@ -39,7 +39,10 @@ branches of the same day. It covers the 24 files of `docs/ai-log/`.
     10-K filings, page cited, and checked by `test_reconciliation_10k.py`;
   - two rounds of reviewer agents on pull request #16;
   - the page looked at in Chrome (screenshots at 1280 px and other widths) and the Excel file opened by François;
-  - each member read the code of their slice and its decisions before the pull request.
+  - each member read the code of their slice and its decisions before the pull request;
+  - many pull requests were reviewed by another team member in person, on Arthur's computer (the author's session
+    was open). These reviews are real but do not appear under the reviewer's own GitHub account; GitHub shows only the
+    reviews made from each member's account (5 formal reviews, plus comments).
 - **One example where the AI was wrong, and how we caught it:** when year ends differ between companies, the first
   fix of the ratio table kept a 5-year calendar window (latest year minus 4), while the decision the AI wrote at
   the same time said "the 5 most recent fiscal years present". With a missing year, a real year disappeared from
