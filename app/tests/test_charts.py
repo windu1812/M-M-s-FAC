@@ -287,3 +287,11 @@ def test_company_lines_never_use_a_flag_colour(display):
     assert all(trace.line.color.lower() not in flag_colours for trace in fig.data)
     assert len({trace.line.color for trace in fig.data}) == len(fig.data)  # one colour per company
 
+
+def test_bar_chart_draws_the_group_median_when_given(display):
+    with_median = charts.comparison_bar_chart(display, "net_debt_to_ebitda", THRESHOLDS, median=1.81)
+    without = charts.comparison_bar_chart(display, "net_debt_to_ebitda", THRESHOLDS)
+
+    assert 1.81 in vertical_lines(with_median) and 1.81 not in vertical_lines(without)
+    assert "group median 1.81x" in annotation_texts(with_median)
+

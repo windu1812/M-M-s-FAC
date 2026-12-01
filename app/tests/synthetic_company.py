@@ -109,6 +109,11 @@ GAMA_FY2026 = {
 # NEGA: the example company with an operating loss of 300 (EBITDA -300 + 200 = -100) and equity -100.
 NEGA_FY2026 = {**EXAMPLE_FY2026, "operating_income": -300, "stockholders_equity": -100}
 
+# TRND: the example company with a current ratio worse every year: 2,100, 1,900, 1,700, 1,500 / 1,200 =
+# 1.75x, 1.58x, 1.42x, 1.25x (FY2023 to FY2026): a trend alert "worse 3 years in a row" (CALC17).
+TRND_YEARS = {f"{year}-12-31": {**EXAMPLE_FY2026, "current_assets": assets}
+              for year, assets in zip(range(2023, 2027), [2100, 1900, 1700, 1500])}
+
 COMPANIES = {
     "ALFA": {
         "cik": 1111111,
@@ -168,6 +173,12 @@ COMPANIES = {
         "cik": 1313131,
         "name": "One Year Inc (SAMPLE DATA)",
         "years": {"2026-12-31": EXAMPLE_FY2026},
+        "form": "10-K",
+    },
+    "TRND": {
+        "cik": 1515151,
+        "name": "Trend Down Inc (SAMPLE DATA)",
+        "years": TRND_YEARS,
         "form": "10-K",
     },
     "DUPY": {

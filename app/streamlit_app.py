@@ -27,7 +27,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from creditlens import charts, display, export, flags
+from creditlens import charts, display, export, flags, insights, stress
 from creditlens.data import financials as fin
 from creditlens.data import logos
 from creditlens.data import sec_client
@@ -51,7 +51,7 @@ TABLE_ROW_HEIGHT = 35  # pixels, so the whole table shows without its own scroll
 SCROLLBAR_ROOM = 16  # pixels under the last row: the wide Notes column scrolls sideways (bar shown on Windows)
 STYLE_FILE = Path(__file__).with_name("style.css")  # the look of the page (fonts, cards, hidden Streamlit controls)
 EXAMPLE_TICKERS = "AAPL, MSFT, NKE"  # the demo companies, kept in the local cache
-TABS = ["Recap", "Graph", "Credit ratios"]  # the results, one tab each (Arthur, 2026-12-01)
+TABS = ["Recap", "Graph", "Credit ratios", "Stress test"]  # the results, one tab each (Arthur, 2026-12-01)
 PLOTLY_CONFIG = {"displayModeBar": False}  # no Plotly toolbar over the charts
 EMPTY_CELL = "–"  # a cell left empty on purpose (no XBRL tag for an item that is not reported)
 
@@ -201,7 +201,26 @@ def ratio_table_columns(table: pd.DataFrame) -> dict:
     return columns
 
 
-def draw_underlying(underlying: pd.DataFrame) -> None:
+def company_heading(ticker: str, company: str, place: str) -> None:
+    """The logo and the name above a company's table, so each company's block reads on its own (``place``: the tab,
+    to keep the container keys apart)."""
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key=f"{place}head_{ticker}"):
+        st.markdown(logo_badge(ticker), unsafe_allow_html=True, width="content")
+        st.markdown(f"**{escape(company)}**  \n:small[{ticker}]")
+
+
+def draw_trend_alerts(alerts: list) -> None:
+    """Under the cards: the flagged ratios that got worse 2 years in a row or more (insights.trend_alerts)."""
+    st.subheader("Trend alerts")
+    if not alerts:
+        st.caption(f"No flagged ratio got worse {insights.MIN_WORSE_YEARS} years in a row up to the latest fiscal "
+                   "year.")
+        return
+    for alert in alerts:  # the word "worse" carries the meaning; the arrow icon only helps the eye
+        st.markdown(f":orange[:material/trending_down:] **{alert.ticker}** · {escape(alert.text)}")
+
+
+def draw_underlying(underlying: pd.DataFrame, key: str = "underlying_table") -> None:
     """The input figures: the value is a number (it sorts and aligns as one); an item that is not
     reported has an empty value, the status "not reported" and "–" for its tag and accession."""
     shown = underlying.assign(
@@ -220,7 +239,7 @@ def draw_underlying(underlying: pd.DataFrame) -> None:
             "Value (USD m)": st.column_config.NumberColumn(format="%,d"),  # "1,234", as in the 10-K
             "Fiscal year": st.column_config.NumberColumn(format="%d"),  # "2026", not "2,026"
         },
-        key="underlying_table",
+        key=key,
     )
 
 
@@ -326,12 +345,15 @@ else:
             icon=":material/download:",
         )
 
-        recap_tab, graph_tab, ratios_tab = st.tabs(TABS)
+        recap_tab, graph_tab, ratios_tab, stress_tab = st.tabs(TABS)
+        names = display.company_names(financials)
 
         # Recap: the summary cards, up to 5 in one row (visual 1); they wrap in a narrower window.
-        with recap_tab, st.container(horizontal=True, wrap=True, gap="small", key="cards"):
-            for ticker in alerts:
-                draw_card(display.summary_card(display_tbl, ticker, alerts[ticker], incl_leases, thresholds))
+        with recap_tab:
+            with st.container(horizontal=True, wrap=True, gap="small", key="cards"):
+                for ticker in alerts:
+                    draw_card(display.summary_card(display_tbl, ticker, alerts[ticker], incl_leases, thresholds))
+            draw_trend_alerts(insights.trend_alerts(display_tbl, thresholds, incl_leases))
 
         # Graph (slice 6, François): the two charts (visuals 2 and 3).
         # charts.py draws the values of display_tbl; nothing is computed here.
@@ -350,29 +372,80 @@ else:
             if empty_charts:
                 panel.info(empty_charts)  # an empty chart would look like a bug: say why
             # One under the other, full width: side by side, the "n/a (not drawn)" notes were cut off.
-            panel.plotly_chart(charts.comparison_bar_chart(display_tbl, chart_metric, thresholds),
+            median = insights.group_median(display_tbl, chart_metric)  # None with fewer than 2 values
+            panel.plotly_chart(charts.comparison_bar_chart(display_tbl, chart_metric, thresholds, median=median),
                                width="stretch", config=PLOTLY_CONFIG, key="comparison_chart")
             panel.plotly_chart(charts.trend_line_chart(display_tbl, chart_metric, thresholds=thresholds),
                                width="stretch", config=PLOTLY_CONFIG, key="trend_chart")
 
-        # Credit ratios: the table "Credit ratios, last 5 fiscal years" (visual 4) and the 10-K inputs.
+        # Credit ratios: the table "Credit ratios, last 5 fiscal years" (visual 4), one table per company with space
+        # between them (a company's ratios stay together), the group median, then the 10-K inputs.
         with ratios_tab:
-            table_panel = st.container(key="panel_table")
+            table_panel = st.container(key="panel_table", gap="large")  # space between the companies' tables
             table_panel.caption(display.table_caption(display_tbl, incl_leases))
             table, colours = display.ratio_table(display_tbl, incl_leases)
-            table_panel.dataframe(
-                coloured_table(table, colours),
-                hide_index=True,
-                width="stretch",
-                height=TABLE_ROW_HEIGHT * (len(table) + 1) + 3 + SCROLLBAR_ROOM,
-                column_order=[c for c in table.columns if c != "Company"],  # the cards give the names
-                column_config=ratio_table_columns(table),
-                key="ratio_table",
-            )
+            for ticker in alerts:
+                rows = table[table["Ticker"] == ticker]
+                with table_panel.container(key=f"ratios_{ticker}"):
+                    company_heading(ticker, names.get(ticker, ticker), "ratios")
+                    st.dataframe(
+                        coloured_table(rows, colours.loc[rows.index]),
+                        hide_index=True,
+                        width="stretch",
+                        height=TABLE_ROW_HEIGHT * (len(rows) + 1) + 3 + SCROLLBAR_ROOM,
+                        column_order=[c for c in rows.columns if c != "Company"],  # the heading gives the name
+                        column_config=ratio_table_columns(rows),
+                        key=f"ratio_table_{ticker}",
+                    )
+            if len(alerts) >= insights.MIN_MEDIAN_VALUES:
+                with table_panel.container(key="medians"):
+                    st.markdown("**Group median**  \n:small[Each company at its latest fiscal year; "
+                                f"at least {insights.MIN_MEDIAN_VALUES} companies with a value.]")
+                    st.dataframe(insights.median_table(display_tbl, incl_leases), hide_index=True, width="stretch",
+                                 key="median_table")
 
             with table_panel.expander("View underlying data", icon=":material/table_view:"):
                 st.caption("Input figures from the 10-K, in USD m, with the XBRL tag and the 10-K accession number.")
-                draw_underlying(underlying)
+                blocks = st.container(gap="large")
+                for ticker in alerts:
+                    with blocks.container(key=f"underlying_{ticker}"):
+                        st.markdown(f"**{escape(names.get(ticker, ticker))}** :small[{ticker}]")
+                        draw_underlying(underlying[underlying["ticker"] == ticker], key=f"underlying_table_{ticker}")
+
+        # Stress test: the same tested calculations on earnings cut by 10, 20 or 30 % (creditlens/stress.py).
+        with stress_tab:
+            cut = st.segmented_control(
+                "Earnings stress (operating income and D&A, so EBITDA)",
+                options=stress.STRESS_CUTS,
+                format_func=lambda c: f"-{c} %",
+                default=stress.DEFAULT_CUT,
+                required=True,
+                key="stress_cut",
+            )
+            st.caption("Revenue, debt, cash and cash flows are not changed: a simple sensitivity, not a forecast. "
+                       "It shows how close each ratio is to its limit.")
+            stressed_fin = stress.stress_financials(financials, cut)
+            stressed_flags = flags.apply_flags(compute_ratios(stressed_fin), thresholds)
+            stressed_tbl = display.display_table(stressed_flags, stressed_fin)
+            blocks = st.container(gap="large")  # space between the companies
+            for ticker in alerts:
+                under_stress = flags.overall_alert(stressed_flags, ticker, incl_leases)
+                with blocks.container(key=f"stress_{ticker}"):
+                    company_heading(ticker, names.get(ticker, ticker), "stress")
+                    today_colour = ALERT_COLOURS.get(alerts[ticker].level, "gray")
+                    stress_colour = ALERT_COLOURS.get(under_stress.level, "gray")
+                    st.markdown(f"Alert today: :{today_colour}-background[:{today_colour}[**"
+                                f"{escape(alerts[ticker].text)}**]] → with EBITDA -{cut} %: "
+                                f":{stress_colour}-background[:{stress_colour}[**{escape(under_stress.text)}**]]")
+                    rows = stress.stress_table(display_tbl, stressed_tbl, ticker, cut, incl_leases)
+                    flag_columns = ["Flag today", "Flag under stress"]
+                    st.dataframe(
+                        rows.style.map(display.cell_style, subset=flag_columns),
+                        hide_index=True, width="stretch", key=f"stress_table_{ticker}",
+                        # narrow unit and flag columns, so the values and their "not available" reasons have room
+                        column_config={column: st.column_config.Column(width="small")
+                                       for column in ["Unit", *flag_columns]},
+                    )
 
 with st.container(key="footer"):
     st.markdown('<div class="cl-footer"></div>', unsafe_allow_html=True)

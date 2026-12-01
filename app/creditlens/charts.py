@@ -26,6 +26,8 @@ from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 
+from creditlens.display import format_number
+
 # The words agreed in docs/product.md. A Plotly title never wraps, so the long one has its own line break (it fits on
 # a phone).
 COMPARISON_TITLE = "How do the companies compare<br>in the latest fiscal year?"
@@ -183,6 +185,7 @@ def comparison_bar_chart(
     metric: str,
     thresholds: dict | None = None,
     sample: bool = False,
+    median: float | None = None,
 ) -> go.Figure:
     """Horizontal bars, one per company, for its latest fiscal year.
 
@@ -192,6 +195,7 @@ def comparison_bar_chart(
         thresholds: the rules of flags.load_thresholds(); the green and orange
             limits are drawn as reference lines. None draws no line.
         sample: True adds a "SAMPLE DATA" mark (synthetic data).
+        median: the group median (insights.group_median), drawn as a grey dashed line; None draws none.
 
     Bars are sorted by value; a company without a value comes last, with no bar
     and an "n/a" label giving the reason.
@@ -232,6 +236,10 @@ def comparison_bar_chart(
 
     unit = rows.iloc[0]["unit"]
     _add_thresholds(fig, metric, unit, thresholds)
+    if median is not None:  # the value comes from insights.group_median, already rounded as on screen
+        fig.add_vline(x=median, line={"color": MUTED_COLOUR, "dash": "dash", "width": 1.5}, layer="below",
+                      annotation_text=f"group median {format_number(median, unit)}",
+                      annotation_position="bottom right", annotation_font={"color": MUTED_COLOUR, "size": 11})
     _style(fig, COMPARISON_TITLE)
     fig.update_layout(
         height=180 + 60 * len(labels),
