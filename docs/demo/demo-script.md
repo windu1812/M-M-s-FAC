@@ -26,7 +26,7 @@ Backup answers for questions:
   operating income and no gross interest expense, AAPL no interest expense after FY2023. The app shows the reason
   instead of deriving a number (decision of 2026-11-20, `docs/plan.md`, risk 2).
 
-*To check at the rehearsal:* which bars, medians and n/a notes appear comes from `docs/plan.md` (risk 2); this script
-was written without running the real data.
+*Checked on 2026-12-01* against the real cached AAPL, MSFT, NKE files: on Net debt / EBITDA only AAPL has a bar
+(MSFT "D&A not reported", NKE "operating income not reported"); the group median shows on Current ratio (1.23x).
 - *Are the Excel values the same as the screen?* Yes: the file is built from the same display table, with the screen
   rounding as Excel number formats (tested in `app/tests/test_export.py`, AC9).

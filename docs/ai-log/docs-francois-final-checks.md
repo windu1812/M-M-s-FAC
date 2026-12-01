@@ -25,5 +25,9 @@ files (`charts.py`, `export.py` and their tests), plus the slice 6 lines of the 
   checked; both were wrong (`docs/plan.md`) and were corrected before posting.
 
 ## What the human decided or checked
-- François asked for the six tasks, one commit each. *To do:* François's look at the table scroll bar on Windows and
-  at the downloaded Excel file (task 6).
+- François asked for the six tasks, one commit each.
+- François ran the app on Windows with AAPL, MSFT, NKE (2026-12-01), looked at the table scroll bar and opened the
+  downloaded Excel file: "tout fonctionne". Recorded in `docs/plan.md` (code-reviewer #5 closed); the 6c line of
+  `AI-USAGE.md` is marked read by François.
+- The demo script was checked by the AI against the real cached data: MSFT and NKE have no Net debt / EBITDA bar,
+  the median shows on Current ratio (1.23x).
