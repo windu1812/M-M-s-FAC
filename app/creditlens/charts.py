@@ -23,6 +23,8 @@ decides that a value is missing. Honesty rules
 
 from __future__ import annotations
 
+import textwrap
+
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -111,6 +113,16 @@ def _axis_title(rows: pd.DataFrame) -> str:
 
 def _flag_colour(flag) -> str:
     return FLAG_COLOURS.get(flag, NO_FLAG_COLOUR) if isinstance(flag, str) else NO_FLAG_COLOUR
+
+
+NA_LINE_CHARS = 28  # a bar chart "n/a" note is cut into lines this long: about 30 fit right of zero at 390 px
+
+
+def _na_note(reason: str) -> str:
+    """The "n/a (reason)" note of a company with no bar, on short lines: a Plotly note never wraps by itself, so a
+    long reason was cut at the chart's edge on a phone (NKE). Lines break between words, none is lost."""
+    return "<br>".join(textwrap.wrap(f"n/a ({reason})", NA_LINE_CHARS, break_long_words=False,
+                                       break_on_hyphens=False))  # "long-term" stays whole
 
 
 def _add_sample_mark(fig: go.Figure) -> None:
@@ -229,8 +241,8 @@ def comparison_bar_chart(
     for label, r in zip(labels, ordered.itertuples()):
         if pd.isna(r.value):
             fig.add_annotation(
-                x=0, y=label, text=f"n/a ({r.text})",
-                xanchor="left", showarrow=False, font={"color": MUTED_COLOUR, "size": 11},
+                x=0, y=label, text=_na_note(r.text),
+                xanchor="left", align="left", showarrow=False, font={"color": MUTED_COLOUR, "size": 11},
             )
 
     unit = rows.iloc[0]["unit"]

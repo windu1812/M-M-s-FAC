@@ -129,8 +129,8 @@ def test_picking_interest_coverage_switches_both_charts_and_missing_is_never_zer
     # BETA: interest expense not reported -> no bar and no point (None, never 0), labelled "n/a".
     assert bars(at)["values"]["BETA (FY2026)"] is None
     assert set(lines(at)["points"]["BETA"].values()) == {None}
-    assert any(text.startswith("n/a (not available") and "interest expense" in text
-               for text in annotations(at, 0))
+    assert any(text.startswith("n/a (not available") and "interest expense" in text.replace("<br>", " ")
+               for text in annotations(at, 0))  # a long reason is on several lines
 
 
 def test_debt_selector_switches_the_charts_and_keeps_the_chosen_ratio(cache):

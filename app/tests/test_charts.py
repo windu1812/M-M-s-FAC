@@ -82,8 +82,25 @@ def test_bars_use_each_company_latest_fiscal_year_values_unchanged(display):
 def test_missing_value_has_no_bar_and_is_labelled_na_with_its_reason(display):
     fig = charts.comparison_bar_chart(display, "net_debt_to_ebitda", THRESHOLDS)
     assert bar_values(fig)["GAMA (FY2026)"] is None  # no bar, never 0
-    na = [t for t in annotation_texts(fig) if t.startswith("n/a")]
+    na = [t.replace("<br>", " ") for t in annotation_texts(fig) if t.startswith("n/a")]  # a long reason wraps
     assert na == ["n/a (not meaningful: EBITDA ≤ 0)"]
+
+
+# On a 390 px phone the bar chart's plot holds about 30 characters of an 11 px note right of the zero line
+# (screenshot, 2026-12-01): a longer "n/a" reason was cut at the chart's edge (NKE).
+PHONE_NOTE_CHARS = 30
+
+
+def test_a_long_na_reason_is_written_on_short_lines_without_losing_a_word(display):
+    reason = "not available: long-term debt not reported; cash not reported; operating income not reported"
+    display.loc[(display["ticker"] == "GAMA") & (display["metric"] == "net_debt_to_ebitda"), "text"] = reason
+    fig = charts.comparison_bar_chart(display, "net_debt_to_ebitda", THRESHOLDS)
+    na = [t for t in annotation_texts(fig) if t.startswith("n/a")]
+    assert len(na) == 1
+    lines = na[0].split("<br>")
+    assert len(lines) > 1
+    assert all(len(line) <= PHONE_NOTE_CHARS for line in lines), lines
+    assert " ".join(lines) == f"n/a ({reason})"
 
 
 def test_real_zero_is_drawn_as_a_bar(display):
@@ -148,7 +165,8 @@ def test_ac8_interest_coverage_bars(display):
     """AC8: picking interest coverage switches the chart; a missing value is n/a, never 0."""
     fig = charts.comparison_bar_chart(display, "interest_coverage", THRESHOLDS)
     assert bar_values(fig) == {"GAMA (FY2026)": 2.50, "ALFA (FY2026)": 6.00, "BETA (FY2026)": None}
-    assert "n/a (not available: interest expense not reported)" in annotation_texts(fig)
+    na = [t.replace("<br>", " ") for t in annotation_texts(fig) if t.startswith("n/a")]  # a long reason wraps
+    assert na == ["n/a (not available: interest expense not reported)"]
     assert vertical_lines(fig) == [3.0, 6.0]
 
 
