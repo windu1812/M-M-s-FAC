@@ -162,6 +162,11 @@
    corners sharing a border), which made the round pills overlap. */
 .st-key-search [data-testid="stButtonGroup"] button:has(p) { border-radius: 999px !important; margin: 0 !important; }
 .st-key-search [data-testid="stButtonGroup"] > div { column-gap: 0.5rem !important; }
+/* Streamlit makes the left border of the second choice transparent (it expects joined buttons): every choice gets its
+   full outline again, grey when not chosen, blue when chosen. */
+.st-key-search [data-testid="stButtonGroup"] button:has(p)[aria-checked="false"] { border: 1px solid #d2d2d7 !important; }
+.st-key-search [data-testid="stButtonGroup"] button:has(p)[aria-checked="true"] { border: 1px solid #0071e3 !important; }
+.st-key-search [data-testid="stButtonGroup"] button:has(p)[aria-checked="false"]:hover { border-color: #0071e3 !important; }
 .stApp button:focus-visible { outline: 2px solid var(--cl-blue) !important; outline-offset: 2px; }
 
 /* 8. Summary cards: grey tiles that share the row and wrap (at least 13 rem each), a coloured line on top for the

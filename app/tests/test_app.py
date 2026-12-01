@@ -698,3 +698,19 @@ def test_stress_tab_shows_today_and_stressed_values_and_alerts(cache):
 
     assert "Orange: 4 orange flags" in "\n".join(m.value for m in at.tabs[3].markdown)
 
+
+
+def test_changing_the_stress_or_the_debt_definition_stays_on_the_open_tab(cache):
+    """Bug seen by Arthur (2026-12-01): a click on "-30 %" sent the page back to "Recap", so the stress table seemed
+    not to change. The tabs are keyed and tracked: the open tab is kept when the page is redrawn."""
+    at = run("ALFA")
+    assert at.session_state["result_tab"] == "Recap"
+
+    at.session_state["result_tab"] = "Stress test"  # as if the user opened the tab
+    at.run()
+    at.segmented_control(key="stress_cut").set_value(30).run()
+    assert at.session_state["result_tab"] == "Stress test"
+    assert "Orange: 4 orange flags" in "\n".join(m.value for m in at.tabs[3].markdown)  # CALC19, -30 %
+
+    at.segmented_control(key="incl_leases").set_value(True).run()
+    assert at.session_state["result_tab"] == "Stress test"

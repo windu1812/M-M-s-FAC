@@ -345,7 +345,8 @@ else:
             icon=":material/download:",
         )
 
-        recap_tab, graph_tab, ratios_tab, stress_tab = st.tabs(TABS)
+        # Keyed and tracked, so a click elsewhere (stress level, debt definition) redraws the page on the same tab.
+        recap_tab, graph_tab, ratios_tab, stress_tab = st.tabs(TABS, key="result_tab", on_change="rerun")
         names = display.company_names(financials)
 
         # Recap: the summary cards, up to 5 in one row (visual 1); they wrap in a narrower window.
