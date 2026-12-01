@@ -99,7 +99,7 @@ Agreed visuals:
 | Data | Source | Freshness | Licence / terms checked? |
 |---|---|---|---|
 | Ticker → CIK list | `https://www.sec.gov/files/company_tickers.json` | Downloaded once, then cached; refreshed on demand | Free public SEC data; User-Agent required, max 10 requests/s (checked by Arthur on 2026-11-20) |
-| Company logos (decoration on the cards) | `https://financialmodelingprep.com/image-stock/<TICKER>.png` | Downloaded once, then cached in `app/cache/logos/` | Free, no key; terms not yet checked (Arthur's choice, 2026-12-01) |
+| Company logos (decoration on the cards) | `https://financialmodelingprep.com/image-stock/<TICKER>.png` | Downloaded once, then cached in `app/cache/logos/` | Free, no key; terms of use checked by the team on 2026-12-01 (Arthur's choice of source) |
 | Annual 10-K values (XBRL) | `https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json` | Latest 10-K filed; cached | Same as above |
 
 **Items extracted:**
