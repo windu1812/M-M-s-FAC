@@ -5,3 +5,4 @@ pandas==3.1.1
 requests==2.34.2
 python-dotenv==1.2.4
 openpyxl==3.1.5
+pillow==13.0.0  # already installed with Streamlit; read here to put a white logo on a dark tile

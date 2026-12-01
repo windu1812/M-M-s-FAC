@@ -29,7 +29,10 @@ Layout (agreed on 2026-11-28): the ticker field, Run and the debt definition (tw
 sections, a hero title that gets small once there are results, the inputs in one white panel, cards with a line of
 their alert colour on top (the alert word is always written), the charts and the table in white panels, small
 rise-in and hover effects (off when the computer asks for less motion), and on the first visit three tiles saying
-what the screen gives and a "Try AAPL, MSFT, NKE" link. Charts (2026-11-28, with François's agreement): the page's
+what the screen gives and a "Try AAPL, MSFT, NKE" link. Results in three tabs (2026-12-01, Arthur): "Recap" (the
+cards, each with the company logo, or the ticker's letters when there is none), "Graph" (the ratio selector, picked
+from the list only, no typing, and the two charts) and "Credit ratios" (the table and the underlying data); the
+"Download Excel" button above the tabs. Charts (2026-11-28, with François's agreement): the page's
 font, a quiet grid, slim bars with rounded ends in the flag colour and the flag word next to the value, company lines in
 one validated colour-blind-safe set with no green, orange or red (reserved for the flags), each line ending with its
 ticker and value (up to 4 companies), one tooltip per fiscal year, the flag limits on both charts (on the trend chart
@@ -93,6 +96,7 @@ Agreed visuals:
 | Data | Source | Freshness | Licence / terms checked? |
 |---|---|---|---|
 | Ticker → CIK list | `https://www.sec.gov/files/company_tickers.json` | Downloaded once, then cached; refreshed on demand | Free public SEC data; User-Agent required, max 10 requests/s (checked by Arthur on 2026-11-20) |
+| Company logos (decoration on the cards) | `https://financialmodelingprep.com/image-stock/<TICKER>.png` | Downloaded once, then cached in `app/cache/logos/` | Free, no key; terms not yet checked (Arthur's choice, 2026-12-01) |
 | Annual 10-K values (XBRL) | `https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json` | Latest 10-K filed; cached | Same as above |
 
 **Items extracted:**
