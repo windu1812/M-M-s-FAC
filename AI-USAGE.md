@@ -5,7 +5,7 @@ How AI tools were used in this project. During the project, each branch kept its
 repository with every detail.
 
 Merged by Maiwenn with Claude on 2026-11-28 from `docs/ai-log/`, then completed by Arthur with the later design and fix
-branches of the same day. It covers the 15 files of `docs/ai-log/`.
+branches of the same day. It covers the 17 files of `docs/ai-log/`.
 
 ## Summary
 
@@ -17,7 +17,7 @@ branches of the same day. It covers the 15 files of `docs/ai-log/`.
 - **What AI did:**
   - turned the product interview into the four documents of `docs/` (product, architecture, acceptance, plan);
   - wrote most of the code: SEC client and XBRL extraction, ratios, flags, display and page, charts, Excel export;
-  - wrote the tests first (395 offline tests at the end), with hand-worked expected values;
+  - wrote the tests first (412 offline tests at the end), with hand-worked expected values;
   - broke its own code on purpose to prove the tests catch mistakes (more than 50 deliberate bugs over the slices);
   - reviewed pull request #16 as reviewer agents (2 rounds), at Arthur's request, then fixed the findings;
   - wrote the team guide in French, and the root `README.md` and this file.
@@ -67,6 +67,7 @@ branches of the same day. It covers the 15 files of `docs/ai-log/`.
 | 2026-11-28 | Arthur | Modern, responsive design (`design/modern-ui`): top bar, hero, panels, alert-colour lines, effects, empty-state tiles and example link; ratio table columns sized so notes are never cut. End-to-end run on the real cached AAPL, MSFT, NKE, offline | 3 new tests (385 passed), 4 deliberate bugs caught; screenshots at 4 widths; 2 layout mistakes seen on screenshots and fixed | Arthur's look pending |
 | 2026-11-28 | Arthur | Review of PR #19 with the code, test and interface reviewer agents, then fixes: search row that wraps (bug "R..." seen by Arthur), red never hidden behind "N/A" (team decision after the review), "N/A" cards say why, caption contrast, hover, high-contrast title, CALC16 extended | 389 passed; 4 new tests seen failing first, 3 deliberate bugs caught; screenshots at 5 widths | Accepted by Arthur; 4 minor findings open in `docs/plan.md` |
 | 2026-11-28 | Arthur (with François's agreement) | Chart look: rounded bars with the flag word, validated colour-blind-safe company colours, end labels, limits near the data, notes one per line; debt-choice pills no longer overlap | 6 tests first; colours checked with a validator; screenshots at 1280 and 390 px; 3 layout problems seen and fixed | Accepted by Arthur |
+| 2026-12-01 | Arthur | Tabs (Recap, Graph, Credit ratios), a ratio selector without typing, company logos from a free web service with a letters fallback | 14 + 5 tests first; 3 deliberate bugs caught; screenshots at 2 widths; typing checked in Chrome; the AI found Nike's white logo invisible on a white tile and its own first test fixture broken | Accepted by Arthur; logo service terms to check |
 | 2026-11-28 | Maiwenn | Slice 7 documents: root `README.md` (install, run, data, flags, known limitations) and this file, merged from `docs/ai-log/` (details: `docs/ai-log/docs-slice-7-readme-ai-usage.md`) | Every fact checked against `docs/product.md`, `plan.md`, `thresholds.toml`, the AI logs and the screen labels in the code; fresh-copy test (new Python 3.12 environment, install, 375 tests passed, app started on localhost); no secret found in the files | To be read by the team |
 
 ## AI mistakes and how they were caught

@@ -57,7 +57,7 @@ cd app
 .venv/bin/python -m pytest
 ```
 
-The tests never call the internet and do not need `.env` (395 tests passed on 2026-11-28). Revenue, total assets
+The tests never call the internet and do not need `.env` (412 tests passed on 2026-12-01). Revenue, total assets
 and net income of the last 2 fiscal years are reconciled with the 10-K of AAPL, MSFT and NKE, page cited
 (`app/tests/test_reconciliation_10k.py`).
 
@@ -69,9 +69,11 @@ Troubleshooting (damaged cache file, port already in use, wrong Python): `app/RE
 |---|---|---|
 | Ticker → CIK list | `https://www.sec.gov/files/company_tickers.json` | Free public SEC data |
 | Annual 10-K figures (XBRL) | `https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json` | Free public SEC data |
+| Company logos (cards only) | `https://financialmodelingprep.com/image-stock/<TICKER>.png` | Free, no key; terms of use not yet checked by the team. Decoration only: no number comes from it |
 
 - The SEC requires a User-Agent with a name and an email, and at most 10 requests per second. The app respects both.
-- Every downloaded file is saved in `app/cache/` (not committed). The next runs read the cache and work offline.
+- Every downloaded file is saved in `app/cache/` (not committed), logos in `app/cache/logos/`. The next runs read
+  the cache and work offline. Without a logo (unknown ticker, no internet), a card shows the ticker's letters.
   The page shows the date each company file was saved.
 - To get a newer 10-K, delete that company's file `app/cache/CIK##########.json` and click Run again.
 - The fiscal year of a figure comes from its period `end` date, never from the `fy` field of the filing. Income

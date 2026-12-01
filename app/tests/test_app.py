@@ -331,10 +331,15 @@ def test_cards_explain_the_alert_and_say_better_or_worse(cache):
     assert "-0.22x vs FY2025 (better)" in text  # Net debt / EBITDA 1.42 - 1.64, lower is better
 
 
-def test_page_has_section_headings(cache):
-    at = run("ALFA")
+def test_results_are_in_three_tabs(cache):
+    """Arthur, 2026-12-01: the results in tabs "Recap" (cards), "Graph" (charts), "Credit ratios" (table and data)."""
+    at = run("ALFA, BETA")
 
-    assert [h.value for h in at.header] == ["Summary", "Charts", "Credit ratios, last 5 fiscal years"]
+    assert [t.label for t in at.tabs] == ["Recap", "Graph", "Credit ratios"]
+    recap, graph, ratios = at.tabs
+    assert len([m for m in recap.markdown if " · FY" in m.value]) == 2  # the two cards
+    assert len(graph.get("plotly_chart")) == 2 and not recap.get("plotly_chart")
+    assert len(ratios.dataframe) == 2  # the ratio table and the underlying data
 
 
 def test_underlying_data_marks_items_not_reported(cache):
@@ -489,7 +494,7 @@ def test_results_line_and_cache_date_come_before_the_cards(cache):
     results = next(i for i, c in enumerate(captions) if c.startswith("Results for: **ALFA**"))
     saved = next(i for i, c in enumerate(captions) if "saved in the local cache" in c)
     assert saved == results + 1  # the two small lines together, under the inputs
-    assert at.header[0].value == "Summary"
+    assert at.tabs[0].label == "Recap"  # the cards come after, in the first tab
 
 
 def test_progress_box_is_removed_when_every_company_loaded(cache):
@@ -549,16 +554,43 @@ def test_example_button_fills_in_the_demo_tickers_and_runs(monkeypatch):
     assert any("SEC EDGAR unreachable" in e for e in errors(at))  # it ran: one error line for the 3 tickers
 
 
-def test_top_bar_links_to_the_sections_once_there_are_results(cache):
+def test_top_bar_has_no_section_links_since_the_tabs_do_that(cache):
     def bar(at):
         return next(m.value for m in at.markdown if 'class="cl-nav"' in m.value)
 
-    assert "href=" not in bar(start())  # nothing to jump to yet
     at = run("ALFA")
-    links = bar(at)
-    for anchor in ("#summary", "#charts", "#ratios"):
-        assert f'href="{anchor}"' in links
-    assert [h.proto.anchor for h in at.header] == ["summary", "charts", "ratios"]
+    assert "CreditLens" in bar(at) and "href=" not in bar(at)  # a link to a hidden tab would go nowhere
+
+
+def test_ratio_selector_cannot_be_typed_in(cache):
+    """Arthur, 2026-12-01: the ratio is picked from the list only (no typing in the field)."""
+    at = run("ALFA")
+
+    selector = at.selectbox(key="chart_ratio")
+    assert selector.proto.filter_mode == 3  # FILTER_MODE_NONE: typing disabled
+    assert not selector.proto.accept_new_options
+
+
+def test_cards_show_the_company_logo_or_its_initials(cache, monkeypatch):
+    """A logo when the service has one (cached), otherwise the ticker's letters in a badge; never an error."""
+    from creditlens.data import logos
+
+    monkeypatch.setattr(logos, "logo_data_uri",
+                        lambda ticker: "data:image/png;base64,AAAA" if ticker == "ALFA" else None)
+    at = run("ALFA, BETA")
+
+    badges = [m.value for m in at.tabs[0].markdown if 'class="cl-ticker-logo' in m.value]
+    assert len(badges) == 2
+    assert '<img src="data:image/png;base64,AAAA"' in badges[0] and 'alt="ALFA logo"' in badges[0]
+    assert "<img" not in badges[1] and ">BETA<" in badges[1]  # initials instead
+
+
+def test_excel_button_is_above_the_tabs(cache):
+    """The download is for the whole screen, so it stays visible whatever the tab."""
+    at = run("ALFA")
+
+    assert len(at.tabs) == 3
+    assert at.get("download_button") and not any(t.get("download_button") for t in at.tabs)
 
 
 def test_ratio_table_shows_every_note_and_year_cell_in_full(cache, monkeypatch):
