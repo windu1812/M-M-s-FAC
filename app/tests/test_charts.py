@@ -101,7 +101,7 @@ def test_bars_are_sorted_with_na_last(display):
 def test_bars_show_the_screen_text_and_flag_colour(display):
     fig = charts.comparison_bar_chart(display, "net_debt_to_ebitda", THRESHOLDS)
     bar = fig.data[0]
-    assert list(bar.text) == ["-0.20x · green", "2.40x · orange", ""]  # the flag as a word too, never colour alone
+    assert list(bar.text) == ["-0.20x", "2.40x", ""]  # the value only (Arthur, 2026-12-01: no colour word on the bars)
     assert bar.cliponaxis is False  # seen on screen: the minus sign of -0.20x was cut off
     assert list(bar.marker.color) == [
         charts.FLAG_COLOURS["green"],
@@ -294,4 +294,21 @@ def test_bar_chart_draws_the_group_median_when_given(display):
 
     assert 1.81 in vertical_lines(with_median) and 1.81 not in vertical_lines(without)
     assert "group median 1.81x" in annotation_texts(with_median)
+
+
+def test_a_negative_bar_label_has_room_left_of_the_bar(display):
+    """Arthur, 2026-12-01: the label of a negative bar ("-0.20x", BETA) must not sit on the company names of the
+    y axis. The axis starts left of the bar by a margin for the label: lowest value -0.20, highest drawn value 3.5
+    (orange limit), span 3.70; the axis starts at -0.20 - 0.35 x 3.70 = -1.495."""
+    fig = charts.comparison_bar_chart(display, "net_debt_to_ebitda", THRESHOLDS)
+
+    low, high = fig.layout.xaxis.range
+    assert low == pytest.approx(-0.20 - 0.35 * 3.70)
+    assert high > 3.5  # the orange limit stays in view
+
+
+def test_without_negative_bars_the_axis_starts_at_zero(display):
+    fig = charts.comparison_bar_chart(display, "interest_coverage", THRESHOLDS)  # all values positive
+
+    assert fig.layout.xaxis.range is None and fig.layout.xaxis.rangemode == "tozero"
 

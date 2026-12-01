@@ -211,9 +211,8 @@ def comparison_bar_chart(
             orientation="h",
             x=[_number(v) for v in ordered["value"]],
             y=labels,
-            # the value and its flag as a word ("2.40x · orange"); no text for a missing value (its "n/a" note says why)
-            text=[(f"{r.text} · {r.flag}" if isinstance(r.flag, str) and r.flag else r.text)
-                  if pd.notna(r.value) else "" for r in ordered.itertuples()],
+            # the value only (Arthur, 2026-12-01: no colour word); no text for a missing value (its "n/a" note says why)
+            text=[r.text if pd.notna(r.value) else "" for r in ordered.itertuples()],
             textposition="outside",
             textfont={"color": TEXT_COLOUR, "size": 12},
             cliponaxis=False,  # keep the minus sign of a negative value visible
@@ -252,9 +251,28 @@ def comparison_bar_chart(
         },
         yaxis={"autorange": "reversed", "showgrid": False, "tickfont": {"color": TEXT_COLOUR}},
     )
+    _room_for_negative_labels(fig, ordered["value"].dropna(), metric, thresholds, median)
     if sample:
         _add_sample_mark(fig)
     return fig
+
+
+NEGATIVE_LABEL_ROOM = 0.35  # share of the drawn span kept left of the lowest bar for its label
+
+
+def _room_for_negative_labels(fig: go.Figure, values: pd.Series, metric: str, thresholds: dict | None,
+                              median: float | None) -> None:
+    """With a negative bar, its label ("-0.20x") is written left of the bar end and would sit on the company names
+    of the y axis: the x axis then starts further left, by a share of the drawn span (bars, limits, median)."""
+    if values.empty or values.min() >= 0:
+        return  # nothing negative: the axis starts at 0 as before
+    rule = (thresholds or {}).get(metric.removesuffix(INCL_LEASES)) or {}
+    drawn = [0.0, *values.tolist(), *(rule.get(c) for c in ("green", "orange") if rule.get(c) is not None)]
+    if median is not None:
+        drawn.append(median)
+    low, high = min(drawn), max(drawn)
+    span = (high - low) or abs(low) or 1.0
+    fig.update_xaxes(range=[low - NEGATIVE_LABEL_ROOM * span, high + 0.15 * span])
 
 
 def _missing_note(missing: list[tuple[str, int, str]]) -> str | None:
