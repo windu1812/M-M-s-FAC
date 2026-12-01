@@ -79,6 +79,17 @@ Troubleshooting (damaged cache file, port already in use, wrong Python): `app/RE
   the most recent filing wins.
 - No number is invented or derived to fill a gap: a missing value is shown as "not available", with the reason.
 
+**Synthetic data (tests only).** The app and the demo use only real SEC data. The automated tests also use
+fictional companies, marked "SAMPLE DATA" in their names and files. They are **not real filings**:
+
+- `app/tests/synthetic_company.py`: the companies ALFA, BETA, GAMA, NEGA, RCVR, SEPT, DECM, FRGN, GAPY, ONEY and
+  DUPY (names end with "(SAMPLE DATA)"), used by the page tests;
+- `app/tests/fixtures/*_sample.csv` and `companyfacts_sample.json` ("SAMPLE TEST CORP"): small synthetic tables for
+  the ratio, flag, chart and Excel tests.
+
+The files `app/tests/fixtures/companyfacts_AAPL_extract.json`, `..._MSFT_...` and `..._NKE_...` are not synthetic:
+they are extracts of the real SEC files, downloaded on 2026-11-20, used to reconcile figures with the 10-K.
+
 ## Flags
 
 The thresholds are in `app/config/thresholds.toml` and can be changed without touching the code: save the file
