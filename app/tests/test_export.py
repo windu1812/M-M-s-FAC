@@ -12,7 +12,12 @@ import pandas as pd
 import pytest
 from openpyxl import load_workbook
 
-from creditlens import export
+from creditlens import export, flags
+from creditlens.data.financials import build_financials
+from creditlens.display import display_table, underlying_table  # "display" is the name of a fixture below
+from creditlens.ratios import compute_ratios
+
+import synthetic_company as sc
 
 ALERTS = {"ALFA": "Orange: 1 orange flag", "BETA": "Red: 1 red flag, 1 not available"}
 THRESHOLDS = {
@@ -91,6 +96,26 @@ def test_a_fiscal_year_the_company_does_not_have_is_said_not_filled(display, fin
     sheet = build(display, financials)["Ratios"]
     gama = {r["Metric id"]: r for r in records(sheet) if r["Ticker"] == "GAMA"}
     assert gama["net_debt_to_ebitda"]["FY2022"] == export.NO_YEAR_TEXT
+
+
+def test_ac5_ratios_sheet_keeps_the_5_most_recent_fiscal_years_like_the_screen():
+    """AC5: SEPT (FY2022-FY2026) and DECM (FY2021-FY2025) cover 6 fiscal years together; the screen table shows
+    FY2022-FY2026, so the Ratios sheet ("last 5 fiscal years") has the same 5 columns and says FY2021 is left out.
+    Expected values by hand (synthetic_company.py): SEPT current ratio 1,800 / 1,200 = 1.50x; DECM 900 / 1,200 =
+    0.75x in FY2025; DECM has no FY2026 yet."""
+    tickers = ("SEPT", "DECM")
+    company_financials = pd.concat([build_financials(sc.companyfacts(t), t) for t in tickers], ignore_index=True)
+    table = display_table(flags.apply_flags(compute_ratios(company_financials)), company_financials)
+    workbook = build(table, underlying_table(company_financials))
+
+    header = [c.value for c in workbook["Ratios"][export.HEADER_ROW]]
+    assert [h for h in header if str(h).startswith("FY")] == ["FY2022", "FY2023", "FY2024", "FY2025", "FY2026"]
+    ratios = {(r["Ticker"], r["Metric id"]): r for r in records(workbook["Ratios"])}
+    assert ratios[("SEPT", "current_ratio")]["FY2026"] == 1.50
+    assert ratios[("SEPT", "current_ratio")]["FY2022"] == 1.50
+    assert ratios[("DECM", "current_ratio")]["FY2025"] == 0.75
+    assert ratios[("DECM", "current_ratio")]["FY2026"] == export.NO_YEAR_TEXT
+    assert "left out: FY2021" in notes_text(workbook)
 
 
 def test_ratios_sheet_holds_both_debt_definitions(display, financials):
