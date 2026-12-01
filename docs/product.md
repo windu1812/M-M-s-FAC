@@ -32,7 +32,10 @@ rise-in and hover effects (off when the computer asks for less motion), and on t
 what the screen gives and a "Try AAPL, MSFT, NKE" link. Results in three tabs (2026-12-01, Arthur): "Recap" (the
 cards, each with the company logo, or the ticker's letters when there is none), "Graph" (the ratio selector, picked
 from the list only, no typing, and the two charts) and "Credit ratios" (the table and the underlying data); the
-"Download Excel" button above the tabs. Charts (2026-11-28, with François's agreement): the page's
+"Download Excel" button above the tabs. Added the same day at Arthur's request: "Trend alerts" under the cards (a
+flagged ratio worse 2 years in a row or more, CALC17); the group median (CALC18) on the comparison chart and as its own
+table; a fourth tab "Stress test" (earnings -10 / -20 / -30 %, ratios, flags and alert today and under stress,
+CALC19); in "Credit ratios" and "Stress test", one table per company with space between them. Charts (2026-11-28, with François's agreement): the page's
 font, a quiet grid, slim bars with rounded ends in the flag colour and the flag word next to the value, company lines in
 one validated colour-blind-safe set with no green, orange or red (reserved for the flags), each line ending with its
 ticker and value (up to 4 companies), one tooltip per fiscal year, the flag limits on both charts (on the trend chart

@@ -17,6 +17,7 @@ from datetime import date
 from io import BytesIO
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from openpyxl import load_workbook
 from streamlit.testing.v1 import AppTest
@@ -208,7 +209,8 @@ def test_excel_latest_flag_uses_the_words_of_the_screen(cache, excel_files):
     header = [cell.value for cell in ratios[export.HEADER_ROW]]
     latest = {(row[0], row[3]): row[header.index("Latest flag")]
               for row in ratios.iter_rows(min_row=export.HEADER_ROW + 1, values_only=True)}
-    screen = at.dataframe[0].value.set_index(["Ticker", "Metric"])["Latest flag"]
+    ratio_tables = [d.value for d in at.dataframe if "Latest flag" in d.value.columns]  # one per ticker
+    screen = pd.concat(ratio_tables).set_index(["Ticker", "Metric"])["Latest flag"]
     assert latest[("ALFA", "ebitda")] == "–" == screen[("ALFA", "EBITDA")]  # amounts get no flag
     assert latest[("BETA", "net_debt_to_ebitda")] == "n/a" == screen[("BETA", "Net debt / EBITDA")]  # no D&A
     assert latest[("ALFA", "debt_to_equity")] == "orange" == screen[("ALFA", "Debt / equity")]  # 1.53x, CALC12

@@ -57,7 +57,7 @@ cd app
 .venv/bin/python -m pytest
 ```
 
-The tests never call the internet and do not need `.env` (412 tests passed on 2026-12-01). Revenue, total assets
+The tests never call the internet and do not need `.env` (443 tests passed on 2026-12-01). Revenue, total assets
 and net income of the last 2 fiscal years are reconciled with the 10-K of AAPL, MSFT and NKE, page cited
 (`app/tests/test_reconciliation_10k.py`).
 
@@ -84,8 +84,8 @@ Troubleshooting (damaged cache file, port already in use, wrong Python): `app/RE
 **Synthetic data (tests only).** The app and the demo use only real SEC data. The automated tests also use
 fictional companies, marked "SAMPLE DATA" in their names and files. They are **not real filings**:
 
-- `app/tests/synthetic_company.py`: the companies ALFA, BETA, GAMA, NEGA, RCVR, SEPT, DECM, FRGN, GAPY, ONEY and
-  DUPY (names end with "(SAMPLE DATA)"), used by the page tests;
+- `app/tests/synthetic_company.py`: the companies ALFA, BETA, GAMA, NEGA, RCVR, SEPT, DECM, FRGN, GAPY, ONEY, DUPY
+  and TRND (names end with "(SAMPLE DATA)"), used by the page tests;
 - `app/tests/fixtures/*_sample.csv` and `companyfacts_sample.json` ("SAMPLE TEST CORP"): small synthetic tables for
   the ratio, flag, chart and Excel tests.
 

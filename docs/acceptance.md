@@ -112,6 +112,27 @@ Tests: `test_overall_alert_one_or_two_not_available_keep_the_rule`, `test_overal
 `test_overall_alert_orange_with_three_not_available_is_na`, `test_overall_alert_orange_with_two_not_available_stays_orange`,
 `test_overall_alert_without_any_flag_and_few_not_available_is_na`.
 
+**CALC17, trend alerts (2026-12-01).** A flagged ratio of the selected debt definition is a trend alert when it got
+worse at least 2 years in a row, up to the company's latest fiscal year, on consecutive fiscal years with a value
+(direction from `thresholds.toml`; the same shown value is not worse). TRND (SAMPLE DATA): current ratio
+2,100 / 1,200 = 1.75x (FY2023), 1,900 / 1,200 = 1.58x, 1,700 / 1,200 = 1.42x, 1,500 / 1,200 = 1.25x (FY2026):
+"Current ratio worse 3 years in a row: 1.75x in FY2023 → 1.25x in FY2026". Net debt / EBITDA 1.00x, 1.50x, 2.50x
+(lower is better): worse 2 years in a row. 1.50x, 1.40x, 1.40x: worse once only, no alert. A year without a value
+or missing from the table stops the run (tests: `tests/test_insights.py`, `test_trend_alert_on_the_recap_tab`).
+
+**CALC18, group median (2026-12-01).** The median of the companies shown, each at its latest fiscal year, rounded as
+on screen (half up); at least 2 companies with a value. Current ratio ALFA 1.50x and BETA 0.80x:
+(1.50 + 0.80) / 2 = 1.15x; 1.50x and 1.25x: 1.375 → 1.38x; 1.50x, 0.80x and 1.20x: 1.20x; free cash flow 1,100 and
+-150 USD m: 475 USD m. One company with a value: "n/a (fewer than 2 values)" (tests: `tests/test_insights.py`,
+`test_group_median_table_needs_two_companies`, `test_bar_chart_shows_the_group_median`).
+
+**CALC19, earnings stress (2026-12-01).** Operating income and D&A each fall by 10, 20 or 30 % of their size (a loss
+gets bigger), so EBITDA falls by the same percentage; revenue, debt, cash and cash flows are unchanged. ALFA FY2026,
+-20 %: operating income 800, D&A 160, EBITDA 960; Net debt / EBITDA 1,700 / 960 = 1.77x green; including leases
+2,400 / 960 = 2.50x orange; interest coverage 800 / 125 = 6.40x green; EBITDA margin 960 / 6,000 = 16.0 % orange;
+alert "Orange: 2 orange flags". -30 %: EBITDA 840; 1,700 / 840 = 2.02x, 700 / 125 = 5.60x, 840 / 6,000 = 14.0 %, all
+orange; alert "Orange: 4 orange flags" (tests: `tests/test_stress.py`, `test_stress_tab_shows_today_and_stressed_values_and_alerts`).
+
 **Known answers of the SAMPLE DATA companies (dashboard tests).** Fictional companies of
 `app/tests/synthetic_company.py`, worked out by hand (USD m). The example company above is ALFA's FY2026; the other
 inputs are given here. Thresholds as above.

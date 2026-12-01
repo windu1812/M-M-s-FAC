@@ -8,6 +8,8 @@ test_display.py and docs/acceptance.md (example company = ALFA FY2026).
 
 from pathlib import Path
 
+import json
+
 import pandas as pd
 import pytest
 import requests
@@ -59,12 +61,21 @@ def errors(at: AppTest) -> list[str]:
     return [e.value for e in at.error]
 
 
-TABLE_ORDER = ["ratio_table", "underlying_table"]  # their order on the page (AppTest gives no key)
+# One table per ticker since 2026-12-01: each kind is told apart by a column of its own (AppTest gives no key).
+TABLE_KINDS = {"ratio_table": "Latest flag", "underlying_table": "XBRL tag", "median_table": "Group median",
+               "stress_table": "Flag under stress"}
+
+
+def tables(at: AppTest, key: str) -> list:
+    """Every table of one kind, in page order (one per ticker)."""
+    return [d.value for d in at.dataframe if TABLE_KINDS[key] in d.value.columns]
 
 
 def table(at: AppTest, key: str):
-    assert len(at.dataframe) == len(TABLE_ORDER)
-    return at.dataframe[TABLE_ORDER.index(key)].value
+    """The tables of one kind put back together, as one table."""
+    found = tables(at, key)
+    assert found, f"no {key} on the page"
+    return pd.concat(found, ignore_index=True)
 
 
 # --- Empty state (V2) -------------------------------------------------------------------------
@@ -331,15 +342,16 @@ def test_cards_explain_the_alert_and_say_better_or_worse(cache):
     assert "-0.22x vs FY2025 (better)" in text  # Net debt / EBITDA 1.42 - 1.64, lower is better
 
 
-def test_results_are_in_three_tabs(cache):
-    """Arthur, 2026-12-01: the results in tabs "Recap" (cards), "Graph" (charts), "Credit ratios" (table and data)."""
+def test_results_are_in_tabs(cache):
+    """Arthur, 2026-12-01: the results in tabs "Recap" (cards), "Graph" (charts), "Credit ratios" (tables and data)
+    and "Stress test"."""
     at = run("ALFA, BETA")
 
-    assert [t.label for t in at.tabs] == ["Recap", "Graph", "Credit ratios"]
-    recap, graph, ratios = at.tabs
+    recap, graph, ratios, stress_tab = at.tabs
     assert len([m for m in recap.markdown if " · FY" in m.value]) == 2  # the two cards
     assert len(graph.get("plotly_chart")) == 2 and not recap.get("plotly_chart")
-    assert len(ratios.dataframe) == 2  # the ratio table and the underlying data
+    assert len(ratios.dataframe) == 5  # a ratio table per company, the group median, the data of each company
+    assert len(stress_tab.dataframe) == 2  # a stress table per company
 
 
 def test_underlying_data_marks_items_not_reported(cache):
@@ -589,7 +601,7 @@ def test_excel_button_is_above_the_tabs(cache):
     """The download is for the whole screen, so it stays visible whatever the tab."""
     at = run("ALFA")
 
-    assert len(at.tabs) == 3
+    assert len(at.tabs) == 4
     assert at.get("download_button") and not any(t.get("download_button") for t in at.tabs)
 
 
@@ -618,3 +630,71 @@ def test_ratio_table_shows_every_note_and_year_cell_in_full(cache, monkeypatch):
     assert len(years) == 3  # ALFA, BETA: FY2024 to FY2026, each one configured
     assert all(config[year]["width"] >= 100 for year in years)
     assert config["Ticker"]["pinned"] and config["Metric"]["pinned"]
+
+
+# --- Trend alerts, group median, stress test, one table per ticker (2026-12-01) ---------------------------
+
+
+def test_results_are_in_four_tabs_with_the_stress_test(cache):
+    at = run("ALFA")
+
+    assert [t.label for t in at.tabs] == ["Recap", "Graph", "Credit ratios", "Stress test"]
+
+
+def test_ratio_and_underlying_tables_are_one_per_ticker(cache):
+    """Arthur, 2026-12-01: a table per company, with space between them; a company's ratios stay together."""
+    at = run("ALFA, BETA")
+
+    assert [set(t["Ticker"]) for t in tables(at, "ratio_table")] == [{"ALFA"}, {"BETA"}]
+    assert [set(t["Ticker"]) for t in tables(at, "underlying_table")] == [{"ALFA"}, {"BETA"}]
+    assert list(tables(at, "ratio_table")[0]["Metric"][:3]) == ["EBITDA", "Total debt", "Net debt"]
+
+
+def test_group_median_table_needs_two_companies(cache):
+    # Current ratio: ALFA 1,800 / 1,200 = 1.50x, BETA 2,400 / 3,000 = 0.80x -> (1.50 + 0.80) / 2 = 1.15x (CALC18).
+    at = run("ALFA, BETA")
+    medians = table(at, "median_table").set_index("Ratio")
+    assert medians.loc["Current ratio", "Group median"] == "1.15x"
+    assert medians.loc["Current ratio", "Companies with a value"] == "2 of 2"
+
+    assert not tables(run("ALFA"), "median_table")  # one company: no group to compare with
+
+
+def test_bar_chart_shows_the_group_median(cache):
+    at = run("ALFA, BETA")
+    at.selectbox(key="chart_ratio").select("current_ratio").run()
+
+    bar_chart = json.loads(at.get("plotly_chart")[0].proto.spec)
+    assert "group median 1.15x" in [a["text"] for a in bar_chart["layout"]["annotations"]]
+
+
+def test_trend_alert_on_the_recap_tab(cache):
+    # TRND current ratio 1.75x (FY2023), 1.58x, 1.42x, 1.25x (FY2026): worse 3 years in a row (CALC17).
+    at = run("TRND, ALFA")
+
+    texts = [m.value for m in at.tabs[0].markdown]
+    assert any("Current ratio worse 3 years in a row: 1.75x in FY2023 → 1.25x in FY2026" in t for t in texts)
+    assert not any("ALFA" in t and "worse" in t for t in texts)  # ALFA's ratios improved
+
+
+def test_no_trend_alert_is_said_too(cache):
+    at = run("ALFA")
+
+    assert any("No flagged ratio got worse 2 years in a row" in c.value for c in at.tabs[0].caption)
+
+
+def test_stress_tab_shows_today_and_stressed_values_and_alerts(cache):
+    """CALC19 (ALFA): -20 % gives Net debt / EBITDA 1.77x, coverage 6.40x, margin 16.0 % (orange)."""
+    at = run("ALFA")
+
+    assert at.segmented_control(key="stress_cut").value == 20
+    rows = table(at, "stress_table").set_index("Ratio")
+    assert rows.loc["Net debt / EBITDA", ["Today", "EBITDA -20 %"]].tolist() == ["1.42x", "1.77x"]
+    assert rows.loc["EBITDA margin", "Flag under stress"] == "orange"
+    stress_text = "\n".join(m.value for m in at.tabs[3].markdown)
+    assert "Orange: 1 orange flag" in stress_text and "Orange: 2 orange flags" in stress_text
+
+    at.segmented_control(key="stress_cut").set_value(30).run()
+
+    assert "Orange: 4 orange flags" in "\n".join(m.value for m in at.tabs[3].markdown)
+
