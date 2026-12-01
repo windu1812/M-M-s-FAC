@@ -28,6 +28,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from creditlens.display import left_out_years_text, table_years
 from creditlens.flags import FLAGGED_RATIOS
 
 SHEETS = ["Summary", "Ratios", "Financials", "Notes"]
@@ -157,8 +158,9 @@ def _write_summary(sheet, display: pd.DataFrame, alerts: dict, incl_leases: bool
 
 def _write_ratios(sheet, display: pd.DataFrame, sample: bool) -> None:
     """The Ratios sheet: one row per company and metric (both debt definitions), one column per fiscal year, and
-    the latest flag as a word. A year the company does not have says so; it is never left empty or 0."""
-    years = sorted(int(y) for y in display["fiscal_year"].unique())
+    the latest flag as a word. A year the company does not have says so; it is never left empty or 0.
+    The fiscal years are those of the screen table: the 5 most recent (AC5), older ones are named in Notes."""
+    years, _ = table_years(display)
     header = ["Ticker", "Company", "Metric", "Metric id", "Debt definition", "Unit"]
     header += [f"FY{y}" for y in years] + ["Latest flag"]
     _start_sheet(sheet, "CreditLens - Credit ratios, last 5 fiscal years", header, sample)
@@ -222,7 +224,7 @@ def _threshold_lines(thresholds: dict) -> list[tuple[str, str]]:
     return lines
 
 
-def _write_notes(sheet, generated_on, thresholds: dict | None, sample: bool) -> None:
+def _write_notes(sheet, display: pd.DataFrame, generated_on, thresholds: dict | None, sample: bool) -> None:
     """The Notes sheet: date, source, units, debt definitions, what "not available" means, known limitation and the
     flag thresholds, so the file can be read without the app."""
     _start_sheet(sheet, "CreditLens - Notes", ["Topic", "Note"], sample)
@@ -240,7 +242,8 @@ def _write_notes(sheet, generated_on, thresholds: dict | None, sample: bool) -> 
         ("Missing values", "\"not available\" means an input is not reported or a denominator is zero; "
                            "\"not meaningful\" means a negative denominator (EBITDA ≤ 0, negative equity). "
                            "No missing value is estimated or replaced by 0."),
-        ("Fiscal years", "Fiscal year-end dates differ by company; see the \"Fiscal year end\" column."),
+        ("Fiscal years", ("Fiscal year-end dates differ by company; see the \"Fiscal year end\" column. "
+                          + left_out_years_text(display)).strip()),  # the screen's sentence when a year is left out
         ("Known limitation", "With leases, Net debt / EBITDA is slightly conservative: lease liabilities are "
                              "added to debt, but the operating lease cost is not added back to EBITDA."),
         ("Flags", "Green / orange / red from app/config/thresholds.toml; a value exactly on a limit takes "
@@ -287,7 +290,7 @@ def build_excel(
     _write_summary(workbook["Summary"], display, alerts, incl_leases, sample)
     _write_ratios(workbook["Ratios"], display, sample)
     _write_financials(workbook["Financials"], financials, sample)
-    _write_notes(workbook["Notes"], generated_on, thresholds, sample)
+    _write_notes(workbook["Notes"], display, generated_on, thresholds, sample)
 
     buffer = BytesIO()
     workbook.save(buffer)
