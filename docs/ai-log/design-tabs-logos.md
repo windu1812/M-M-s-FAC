@@ -24,4 +24,4 @@ Branch `design/tabs-logos`, from `main` (2026-12-01). Tool: Claude Code (Claude 
   by reading the page's structure in Chrome.
 
 ## What the human decided or checked
-- Arthur: the logo source. *To do:* the team checks the logo service's terms of use; Arthur looks at the page.
+- Arthur: the logo source. The team checked the logo service's terms of use on 2026-12-01 (told by Arthur).

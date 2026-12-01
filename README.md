@@ -69,7 +69,7 @@ Troubleshooting (damaged cache file, port already in use, wrong Python): `app/RE
 |---|---|---|
 | Ticker → CIK list | `https://www.sec.gov/files/company_tickers.json` | Free public SEC data |
 | Annual 10-K figures (XBRL) | `https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json` | Free public SEC data |
-| Company logos (cards only) | `https://financialmodelingprep.com/image-stock/<TICKER>.png` | Free, no key; terms of use not yet checked by the team. Decoration only: no number comes from it |
+| Company logos (cards only) | `https://financialmodelingprep.com/image-stock/<TICKER>.png` | Free, no key; terms of use checked by the team on 2026-12-01. Decoration only: no number comes from it |
 
 - The SEC requires a User-Agent with a name and an email, and at most 10 requests per second. The app respects both.
 - Every downloaded file is saved in `app/cache/` (not committed), logos in `app/cache/logos/`. The next runs read
